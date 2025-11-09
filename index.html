@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Shooter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            font-family: 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            background: linear-gradient(180deg, #000428 0%, #004e92 100%);
+            border: 3px solid #00ffff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+        }
+
+        .game-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ffff;
+            font-size: 18px;
+            z-index: 100;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+
+        .player {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+            bottom: 20px;
+            left: 375px;
+            transition: left 0.1s ease;
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.6);
+        }
+
+        .bullet {
+            position: absolute;
+            width: 4px;
+            height: 15px;
+            background: linear-gradient(180deg, #00ffff, #ffffff);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+        }
+
+        .enemy {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(45deg, #ff4757, #ff3838);
+            clip-path: polygon(50% 100%, 0% 0%, 100% 0%);
+            box-shadow: 0 0 15px rgba(255, 71, 87, 0.6);
+        }
+
+        .explosion {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #ffff00, #ff6b00, #ff0000);
+            border-radius: 50%;
+            animation: explode 0.3s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(2);
+                opacity: 0;
+            }
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #00ffff;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            display: none;
+        }
+
+        .game-over h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+        }
+
+        .game-over p {
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            background: linear-gradient(45deg, #00ffff, #0080ff);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.8);
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(1px 1px at 130px 80px, rgba(255,255,255,0.6), transparent),
+                radial-gradient(2px 2px at 160px 30px, #ddd, transparent);
+            background-repeat: repeat;
+            background-size: 200px 100px;
+            animation: twinkle 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: #00ffff;
+            font-size: 12px;
+            text-align: right;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="stars"></div>
+        <div class="game-info">
+            <div>Score: <span id="score">0</span></div>
+            <div>Lives: <span id="lives">6</span></div>
+            <div>Level: <span id="level">1</span></div>
+        </div>
+        <div class="controls">
+            <div>← → Arrow Keys: Move</div>
+            <div>Spacebar: Shoot</div>
+        </div>
+        <div class="player" id="player"></div>
+        <div class="game-over" id="gameOver">
+            <h2>GAME OVER</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <p>Level Reached: <span id="finalLevel">1</span></p>
+            <button class="restart-btn" onclick="restartGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        const gameContainer = document.querySelector('.game-container');
+        const player = document.getElementById('player');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const levelElement = document.getElementById('level');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+        const finalLevelElement = document.getElementById('finalLevel');
+
+        let gameState = {
+            playerX: 375,
+            bullets: [],
+            enemies: [],
+            explosions: [],
+            score: 0,
+            lives: 6,
+            level: 1,
+            gameRunning: true,
+            keys: {}
+        };
+
+        // Player movement
+        document.addEventListener('keydown', (e) => {
+            gameState.keys[e.code] = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                shoot();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            gameState.keys[e.code] = false;
+        });
+
+        function updatePlayer() {
+            if (gameState.keys['ArrowLeft'] && gameState.playerX > 0) {
+                gameState.playerX -= 5;
+            }
+            if (gameState.keys['ArrowRight'] && gameState.playerX < 750) {
+                gameState.playerX += 5;
+            }
+            player.style.left = gameState.playerX + 'px';
+        }
+
+        function shoot() {
+            if (!gameState.gameRunning) return;
+            
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            bullet.style.left = (gameState.playerX + 23) + 'px';
+            bullet.style.bottom = '70px';
+            gameContainer.appendChild(bullet);
+            
+            gameState.bullets.push({
+                element: bullet,
+                x: gameState.playerX + 23,
+                y: 530
+            });
+        }
+
+        function createEnemy() {
+            const enemy = document.createElement('div');
+            enemy.className = 'enemy';
+            const x = Math.random() * 760;
+            enemy.style.left = x + 'px';
+            enemy.style.top = '0px';
+            gameContainer.appendChild(enemy);
+            
+            gameState.enemies.push({
+                element: enemy,
+                x: x,
+                y: 0,
+                speed: 1 + gameState.level * 0.5
+            });
+        }
+
+        function updateBullets() {
+            gameState.bullets.forEach((bullet, index) => {
+                bullet.y -= 8;
+                bullet.element.style.bottom = (600 - bullet.y) + 'px';
+                
+                if (bullet.y < 0) {
+                    bullet.element.remove();
+                    gameState.bullets.splice(index, 1);
+                }
+            });
+        }
+
+        function updateEnemies() {
+            gameState.enemies.forEach((enemy, index) => {
+                enemy.y += enemy.speed;
+                enemy.element.style.top = enemy.y + 'px';
+                
+                if (enemy.y > 600) {
+                    enemy.element.remove();
+                    gameState.enemies.splice(index, 1);
+                    gameState.lives--;
+                    livesElement.textContent = gameState.lives;
+                    
+                    if (gameState.lives <= 0) {
+                        gameOver();
+                    }
+                }
+            });
+        }
+
+        function checkCollisions() {
+            gameState.bullets.forEach((bullet, bulletIndex) => {
+                gameState.enemies.forEach((enemy, enemyIndex) => {
+                    const dx = bullet.x - (enemy.x + 20);
+                    const dy = bullet.y - (enemy.y + 20);
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 30) {
+                        // Create explosion
+                        createExplosion(enemy.x + 20, enemy.y + 20);
+                        
+                        // Remove bullet and enemy
+                        bullet.element.remove();
+                        enemy.element.remove();
+                        gameState.bullets.splice(bulletIndex, 1);
+                        gameState.enemies.splice(enemyIndex, 1);
+                        
+                        // Update score
+                        gameState.score += 1 * gameState.level;
+                        scoreElement.textContent = gameState.score;
+                        
+                        // Level up every 200 points
+                        if (gameState.score > 0 && gameState.score % 200 === 0) {
+                            gameState.level++;
+                            levelElement.textContent = gameState.level;
+                        }
+                    }
+                });
+            });
+        }
+
+        function createExplosion(x, y) {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion';
+            explosion.style.left = (x - 30) + 'px';
+            explosion.style.top = (y - 30) + 'px';
+            gameContainer.appendChild(explosion);
+            
+            setTimeout(() => {
+                explosion.remove();
+            }, 300);
+        }
+
+        function gameOver() {
+            gameState.gameRunning = false;
+            finalScoreElement.textContent = gameState.score;
+            finalLevelElement.textContent = gameState.level;
+            gameOverScreen.style.display = 'block';
+        }
+
+        function restartGame() {
+            // Clear all game elements
+            document.querySelectorAll('.bullet, .enemy, .explosion').forEach(el => el.remove());
+            
+            // Reset game state
+            gameState = {
+                playerX: 375,
+                bullets: [],
+                enemies: [],
+                explosions: [],
+                score: 0,
+                lives: 6,
+                level: 1,
+                gameRunning: true,
+                keys: {}
+            };
+            
+            // Update UI
+            scoreElement.textContent = '0';
+            livesElement.textContent = '6';
+            levelElement.textContent = '1';
+            gameOverScreen.style.display = 'none';
+            player.style.left = '375px';
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (gameState.gameRunning) {
+                updatePlayer();
+                updateBullets();
+                updateEnemies();
+                checkCollisions();
+                
+                // Spawn enemies randomly
+                if (Math.random() < 0.02 + gameState.level * 0.005) {
+                    createEnemy();
+                }
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start the game
+        gameLoop();
+    </script>
+</body>
+</html>
